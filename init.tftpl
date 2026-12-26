@@ -1,21 +1,17 @@
-#!/usr/bin/env sh
-set -e
+#!/bin/sh
+set -eu
 
-sudo apt-get update
-sudo apt install -y shadowsocks-libev
-sudo systemctl enable shadowsocks-libev
-sudo systemctl start shadowsocks-libev
+export DEBIAN_FRONTEND=noninteractive
 
-cat << EOCFG | sudo tee /etc/shadowsocks-libev/config.json
-{
-    "server":"0.0.0.0",
-    "server_port":443,
-    "local_port":1080,
-    "password":"${password}",
-    "timeout":60,
-    "method":"aes-256-cfb"
-}
-EOCFG
+apt-get update
+apt-get install -y shadowsocks-libev
 
-sudo systemctl restart shadowsocks-libev
+# The package starts with its sample config. Replace that before restart.
+cat > /etc/shadowsocks-libev/config.json << 'EOF'
+${config_json}
+EOF
+# The packaged unit uses DynamicUser, so the config must be world-readable.
+chmod 644 /etc/shadowsocks-libev/config.json
 
+systemctl enable shadowsocks-libev
+systemctl restart shadowsocks-libev
